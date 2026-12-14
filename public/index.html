@@ -1,0 +1,105 @@
+<!DOCTYPE html> <!-- 宣告 HTML5 文件格式 -->
+<html lang="zh-Hant"> <!-- 指定繁體中文文件語系 -->
+  <head> <!-- 開始文件中繼資料區 -->
+    <meta charset="utf-8" /> <!-- 使用 UTF-8 字元編碼 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /> <!-- 支援各種裝置尺寸 -->
+    <meta name="theme-color" content="#a9d8e8" /> <!-- 設定瀏覽器介面主題色 -->
+    <title>浮島桌球公園</title> <!-- 設定網頁標題 -->
+    <link rel="stylesheet" href="style.css" /> <!-- 載入場景畫面樣式 -->
+    <script src="libraries/p5.min.js"></script> <!-- 載入 p5.js 核心程式庫 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script> <!-- 載入 Three.js 3D 程式庫 -->
+    <script src="scene.js"></script> <!-- 載入 Three.js 場景模組 -->
+    <script src="https://cfchen58.synology.me:3443/mp.js"></script> <!-- 載入老師提供且不可修改的多人連線工具 -->
+    <script src="sketch.js" defer></script> <!-- 載入 p5.js 互動控制模組 -->
+  </head> <!-- 結束文件中繼資料區 -->
+  <body> <!-- 開始網頁內容 -->
+    <main id="scene-root" aria-label="低多邊形漂浮桌球公園"> <!-- 提供 3D 場景與玩家控制介面 -->
+      <section id="game-intro" class="game-intro" aria-labelledby="game-intro-title"> <!-- 建立開始遊戲前的操作說明畫面 -->
+        <div class="game-intro-card"> <!-- 建立開場說明卡片 -->
+          <p class="game-intro-eyebrow">漂浮島桌球公園</p> <!-- 顯示遊戲主題名稱 -->
+          <h1 id="game-intro-title">歡迎來到浮島桌球公園</h1> <!-- 顯示開始前的遊戲標題 -->
+          <p>探索五座浮島，認識桌球規則，完成六道小知識挑戰並集滿紀念章！</p> <!-- 簡介遊戲目標 -->
+          <ul> <!-- 列出主要遊戲操作方式 -->
+            <li>點擊白色地點標籤，讓角色前往集章點。</li> <!-- 說明地點標籤導航方式 -->
+            <li>走進橘色圓圈後回答 A、B、C 單選題，答對才能蓋章。</li> <!-- 說明答題集章規則 -->
+            <li>點擊島面或橋面移動角色；角色會避開欄杆與場景物件。</li> <!-- 說明角色安全移動方式 -->
+            <li>按住滑鼠左鍵拖曳旋轉視角，使用滾輪縮放畫面。</li> <!-- 說明攝影機控制方式 -->
+          </ul> <!-- 結束操作方式列表 -->
+          <button id="start-game" type="button">開始探索</button> <!-- 提供明確的遊戲開始按鍵 -->
+        </div> <!-- 結束開場說明卡片 -->
+      </section> <!-- 結束開始前的操作說明畫面 -->
+      <div id="control-panels"> <!-- 將玩家設定與多人面板收納在同一側欄避免互相重疊 -->
+        <details id="player-panel"> <!-- 建立可展開的玩家角色設定面板 -->
+          <summary>玩家角色設定</summary> <!-- 顯示玩家設定面板標題 -->
+          <form id="player-form"> <!-- 建立玩家外觀設定表單 -->
+            <label for="player-name">玩家暱稱</label> <!-- 標示玩家暱稱欄位 -->
+            <input id="player-name" name="nickname" type="text" maxlength="12" value="玩家" required /> <!-- 輸入玩家暱稱 -->
+            <label for="player-shirt-color">上衣顏色</label> <!-- 標示上衣顏色欄位 -->
+            <input id="player-shirt-color" name="shirtColor" type="color" value="#ff7a18" /> <!-- 選擇玩家上衣顏色 -->
+            <label for="player-hair-color">頭髮顏色</label> <!-- 標示頭髮顏色欄位 -->
+            <input id="player-hair-color" name="hairColor" type="color" value="#493020" /> <!-- 選擇玩家頭髮顏色 -->
+            <label for="player-hair-style">髮型</label> <!-- 標示玩家髮型欄位 -->
+            <select id="player-hair-style" name="hairStyle"> <!-- 選擇玩家低多邊形髮型 -->
+              <optgroup label="女生款"> <!-- 分組顯示女生款低多邊形髮型 -->
+                <option value="highPonytail">高馬尾</option> <!-- 選擇會微微擺動的高馬尾 -->
+                <option value="bob">俏麗鮑伯頭</option> <!-- 選擇半球髮片包覆的鮑伯頭 -->
+                <option value="doublePonytail">雙馬尾</option> <!-- 選擇左右擺動的雙馬尾 -->
+                <option value="bun">後腦勺丸子頭</option> <!-- 選擇後腦勺丸子頭 -->
+              </optgroup> <!-- 結束女生款髮型分組 -->
+              <optgroup label="男生款（日常自然風）"> <!-- 分組顯示男生款自然髮型 -->
+                <option value="buzzCut">平頭</option> <!-- 選擇薄層貼合頭蓋的平頭 -->
+                <option value="studentCut" selected>順毛學生頭</option> <!-- 選擇帶前額瀏海的順毛短髮 -->
+                <option value="sidePart">側分短髮</option> <!-- 選擇三七分斜切塊短髮 -->
+                <option value="wavyShort">微捲短髮</option> <!-- 選擇小圓球拼接的微捲短髮 -->
+              </optgroup> <!-- 結束男生款髮型分組 -->
+            </select> <!-- 結束髮型選單 -->
+            <span>頭部配件</span> <!-- 說明玩家固定配戴的頭部配件 -->
+            <span class="player-fixed-style">運動遮陽帽（主角固定）</span> <!-- 顯示主角固定配戴運動遮陽帽 -->
+            <label for="player-bottom-style">下身服飾</label> <!-- 標示玩家下身服裝選單 -->
+            <select id="player-bottom-style" name="bottomStyle"> <!-- 選擇玩家運動或日常下身服飾 -->
+              <option value="sportsShorts">運動短褲</option> <!-- 選擇左右寬圓柱拼成的運動短褲 -->
+              <option value="pleatedSkirt">百褶運動短裙</option> <!-- 選擇上窄下寬的百褶運動短裙 -->
+              <option value="dailyPants" selected>牛仔藍日常長褲</option> <!-- 選擇牛仔藍日常長褲 -->
+              <option value="khaki">卡其色日常長褲</option> <!-- 選擇卡其色日常長褲 -->
+            </select> <!-- 結束下身服裝選單 -->
+            <label class="player-check" for="player-hoodie"> <!-- 標示連帽運動外套設定 -->
+              <input id="player-hoodie" name="hoodie" type="checkbox" /> <!-- 設定是否穿著連帽運動外套 -->
+              連帽運動外套 <!-- 顯示連帽外套選項文字 -->
+            </label> <!-- 結束連帽外套設定標籤 -->
+            <label class="player-check" for="player-backpack"> <!-- 標示背包設定 -->
+              <input id="player-backpack" name="backpack" type="checkbox" /> <!-- 設定是否背背包 -->
+              背背包 <!-- 顯示背包選項文字 -->
+            </label> <!-- 結束背包設定標籤 -->
+            <label class="player-check" for="player-paddle"> <!-- 標示桌球拍設定 -->
+              <input id="player-paddle" name="paddle" type="checkbox" checked /> <!-- 設定是否手持桌球拍 -->
+              手持紅黑雙面桌球拍 <!-- 顯示雙面桌球拍選項文字 -->
+            </label> <!-- 結束桌球拍設定標籤 -->
+            <label class="player-check" for="player-pet"> <!-- 標示寵物設定 -->
+              <input id="player-pet" name="pet" type="checkbox" /> <!-- 設定是否攜帶寵物 -->
+              帶著寵物 <!-- 顯示寵物選項文字 -->
+            </label> <!-- 結束寵物設定標籤 -->
+            <button type="submit">套用角色設定</button> <!-- 套用玩家外觀與暱稱 -->
+            <p id="player-status" role="status" aria-live="polite">套用設定後，點擊島面或橋面移動玩家。</p> <!-- 顯示玩家操作狀態 -->
+          </form> <!-- 結束玩家外觀設定表單 -->
+        </details> <!-- 結束玩家角色設定面板 -->
+        <details id="multiplayer-panel"> <!-- 建立多人連線狀態、排行榜與老師重設面板 -->
+          <summary>多人連線與排行榜</summary> <!-- 顯示多人功能面板標題 -->
+          <p id="multiplayer-status" role="status" aria-live="polite">正在準備多人連線…</p> <!-- 顯示多人伺服器連線狀態 -->
+          <h2>本局排行榜</h2> <!-- 顯示遊戲排行榜標題 -->
+          <ol id="leaderboard" aria-live="polite"></ol> <!-- 顯示伺服器廣播的排行榜 -->
+          <h2>全班聊天室</h2> <!-- 顯示多人聊天室標題 -->
+          <ol id="multiplayer-chat-log" aria-live="polite"></ol> <!-- 顯示全班共用房間的聊天與集章通知 -->
+          <form id="multiplayer-chat-form"> <!-- 建立多人聊天室訊息表單 -->
+            <label for="multiplayer-chat-input">聊天訊息</label> <!-- 標示多人聊天輸入欄位 -->
+            <div class="chat-compose"> <!-- 將聊天欄位與送出按鈕並排 -->
+              <input id="multiplayer-chat-input" name="message" type="text" maxlength="160" autocomplete="off" /> <!-- 輸入要傳送給同房間玩家的訊息 -->
+              <button type="submit">送出</button> <!-- 傳送聊天室訊息 -->
+            </div> <!-- 結束聊天室輸入列 -->
+          </form> <!-- 結束多人聊天室表單 -->
+          <p id="teacher-reset-note">新局重設由老師的共用伺服器管理；此網頁不會傳送老師密碼。</p> <!-- 說明共用 MP wrapper 不提供密碼重設 API -->
+        </details> <!-- 結束多人連線與排行榜面板 -->
+      </div> <!-- 結束共用控制面板側欄 -->
+      <div id="multiplayer-overlay" hidden aria-hidden="true"></div> <!-- 展開排行榜時遮住背景遊戲文字與操作 -->
+    </main> <!-- 結束場景與玩家控制介面 -->
+  </body> <!-- 結束網頁內容 -->
+</html> <!-- 結束 HTML 文件 -->

@@ -1,0 +1,12 @@
+services: # 設定 Render 網頁服務
+  - type: web # 建立可供瀏覽器連線的網頁服務
+    name: floating-island-multiplayer # 設定 Render 服務名稱
+    runtime: node # 使用 Node.js 執行環境
+    plan: free # 使用免費方案供測試
+    buildCommand: npm install # 安裝 package.json 中的相依套件
+    startCommand: npm start # 使用套件啟動指令執行多人伺服器
+    envVars: # 設定伺服器環境變數
+      - key: ALLOW_ORIGIN # 限定可跨網域連線的 GitHub Pages 來源
+        value: https://yang0906701817-cmyk.github.io # 使用 GitHub Pages 的來源網址而不含專案路徑
+      - key: TEACHER_KEY # 由 Render 儲存老師重設密碼
+        sync: false # 部署時要求使用者自行輸入密碼且不寫入程式碼

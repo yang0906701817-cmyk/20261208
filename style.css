@@ -1,0 +1,355 @@
+html, body { /* 設定頁面根元素與主體樣式 */
+  width: 100%; /* 填滿瀏覽器視窗寬度 */
+  height: 100%; /* 填滿瀏覽器視窗高度 */
+  margin: 0; /* 移除瀏覽器預設外距 */
+  padding: 0; /* 移除瀏覽器預設內距 */
+  overflow: hidden; /* 隱藏畫布以外的捲動區域 */
+  background: #4a8298; /* 設定深藍綠色背景備援色 */
+  font-family: system-ui, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; /* 使用系統與繁體中文介面字型 */
+} /* 結束頁面根元素與主體樣式 */
+
+body { /* 設定場景畫布的定位環境 */
+  position: relative; /* 讓內部畫布可使用固定堆疊順序 */
+} /* 結束主體定位設定 */
+
+canvas { /* 統一設定 p5.js 與 Three.js 畫布 */
+  position: fixed; /* 將畫布固定在瀏覽器視窗 */
+  inset: 0; /* 讓畫布貼齊視窗四側 */
+  display: block; /* 移除行內元素空白 */
+} /* 結束畫布共通樣式 */
+
+canvas.three-canvas { /* 設定 Three.js 畫布堆疊順序 */
+  z-index: 0; /* 將 3D 場景置於底層 */
+  cursor: grab; /* 提示使用者可按住左鍵拖曳 */
+  touch-action: none; /* 避免觸控拖曳時瀏覽器攔截操作 */
+} /* 結束 Three.js 畫布樣式 */
+
+canvas.three-canvas:active { /* 設定拖曳時的滑鼠游標 */
+  cursor: grabbing; /* 提示攝影機正在旋轉 */
+} /* 結束拖曳游標樣式 */
+
+canvas.p5Canvas { /* 設定 p5.js 介面畫布堆疊順序 */
+  z-index: 10; /* 將文字提示置於 3D 場景上方 */
+  pointer-events: none; /* 讓事件穿透至場景與操作監聽器 */
+} /* 結束 p5.js 畫布樣式 */
+
+#scene-root { /* 設定無障礙場景容器 */
+  position: fixed; /* 將容器固定於視窗 */
+  inset: 0; /* 讓容器覆蓋整個視窗 */
+  z-index: 20; /* 將玩家設定面板放在場景與提示文字上方 */
+  pointer-events: none; /* 避免容器攔截操作事件 */
+} /* 結束無障礙場景容器樣式 */
+
+#game-intro { /* 設定遊戲開始前覆蓋場景的說明畫面 */
+  position: fixed; /* 讓開場畫面覆蓋整個瀏覽器視窗 */
+  inset: 0; /* 將開場畫面延伸至視窗四側 */
+  z-index: 40; /* 將說明畫面放在場景、提示與角色面板上方 */
+  display: grid; /* 使用網格將開場卡片置中 */
+  place-items: center; /* 水平與垂直置中說明卡片 */
+  padding: 24px; /* 保留卡片與小尺寸螢幕邊緣的距離 */
+  color: #f5fbff; /* 設定開場文字顏色 */
+  background: rgba(5, 25, 39, 0.78); /* 使用深藍半透明背景襯托遊戲說明 */
+  backdrop-filter: blur(7px); /* 柔化後方浮島場景 */
+  pointer-events: auto; /* 在開始前攔截玩家對場景的操作 */
+} /* 結束開場畫面外觀設定 */
+
+#game-intro[hidden] { /* 隱藏玩家按下開始後的說明畫面 */
+  display: none; /* 移除已關閉的開場畫面 */
+} /* 結束開場畫面隱藏設定 */
+
+.game-intro-card { /* 設定開場說明卡片 */
+  box-sizing: border-box; /* 將內距納入卡片寬度計算 */
+  width: min(660px, 100%); /* 限制卡片寬度並配合窄螢幕 */
+  padding: clamp(24px, 5vw, 46px); /* 依視窗尺寸調整卡片內距 */
+  color: #f5fbff; /* 設定卡片文字顏色 */
+  background: linear-gradient(145deg, rgba(14, 65, 87, 0.98), rgba(8, 39, 59, 0.98)); /* 使用協調的藍綠漸層背景 */
+  border: 1px solid rgba(198, 237, 247, 0.45); /* 加入淡藍色卡片外框 */
+  border-radius: 22px; /* 圓潤開場卡片邊角 */
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.42); /* 加入柔和立體陰影 */
+  font-size: 19px; /* 放大開場說明文字 */
+  line-height: 1.65; /* 增加說明文字行距 */
+} /* 結束開場說明卡片樣式 */
+
+.game-intro-eyebrow { /* 設定開場卡片上方主題小標 */
+  margin: 0 0 8px; /* 調整小標與標題的距離 */
+  color: #76e3e7; /* 使用亮青色強調遊戲主題 */
+  font-size: 16px; /* 設定主題小標字級 */
+  font-weight: 800; /* 加粗主題小標 */
+  letter-spacing: 0.08em; /* 稍微增加小標字距 */
+} /* 結束遊戲主題小標樣式 */
+
+.game-intro-card h1 { /* 設定開場標題字級與間距 */
+  margin: 0 0 12px; /* 移除標題頂部空白並保留下方間距 */
+  font-size: clamp(29px, 5vw, 40px); /* 依視窗寬度調整大字標題 */
+  line-height: 1.25; /* 控制標題多行時的行距 */
+} /* 結束開場標題樣式 */
+
+.game-intro-card > p:not(.game-intro-eyebrow) { /* 設定遊戲目標簡介 */
+  margin: 0 0 14px; /* 保留簡介與操作列表的距離 */
+  color: #d7eff5; /* 使用柔和淺藍色呈現簡介 */
+} /* 結束遊戲目標簡介樣式 */
+
+.game-intro-card ul { /* 設定遊戲操作列表 */
+  margin: 0 0 22px; /* 保留列表與開始按鈕的距離 */
+  padding-left: 1.35em; /* 保留清楚的列表縮排 */
+} /* 結束遊戲操作列表樣式 */
+
+.game-intro-card li { /* 設定各項操作說明間距 */
+  padding-left: 3px; /* 微調列表文字與項目符號間距 */
+  margin: 7px 0; /* 增加各操作步驟垂直間距 */
+} /* 結束操作步驟樣式 */
+
+#start-game { /* 設定遊戲開始按鈕 */
+  min-width: 190px; /* 提供容易點擊的按鈕寬度 */
+  min-height: 54px; /* 提供容易點擊的按鈕高度 */
+  padding: 10px 24px; /* 增加按鈕內距 */
+  color: #073348; /* 設定按鈕文字顏色 */
+  background: #64dce5; /* 使用明亮青藍色凸顯開始動作 */
+  border: 0; /* 移除按鈕預設外框 */
+  border-radius: 12px; /* 圓潤開始按鈕邊角 */
+  font: inherit; /* 沿用卡片字型 */
+  font-weight: 800; /* 強調開始按鈕文字 */
+  cursor: pointer; /* 提示按鈕可以點擊 */
+  transition: background-color 140ms ease, transform 140ms ease; /* 為滑鼠互動加入柔和回饋 */
+} /* 結束遊戲開始按鈕樣式 */
+
+#start-game:hover { /* 設定滑鼠停留時的開始按鈕效果 */
+  background: #8af0f0; /* 提亮按鈕背景 */
+  transform: translateY(-2px); /* 讓按鈕輕微浮起 */
+} /* 結束開始按鈕懸停樣式 */
+
+#start-game:focus-visible { /* 標示鍵盤操作時聚焦的開始按鈕 */
+  outline: 3px solid #ffe077; /* 使用高對比金黃色焦點框 */
+  outline-offset: 4px; /* 將焦點框與按鈕稍微分開 */
+} /* 結束開始按鈕鍵盤焦點樣式 */
+
+#control-panels { /* 將玩家設定與多人面板合併為右側欄 */
+  position: absolute; /* 固定側欄於場景容器 */
+  top: 20px; /* 將側欄放在視窗上方 */
+  right: 20px; /* 將側欄放在視窗右側 */
+  z-index: 22; /* 確保面板顯示於背景遮罩上方 */
+  display: grid; /* 垂直排列兩個控制面板 */
+  align-content: start; /* 由側欄頂端開始排列 */
+  gap: 10px; /* 讓兩個面板保持清楚間距 */
+  box-sizing: border-box; /* 將內距納入側欄尺寸 */
+  width: min(290px, calc(100vw - 40px)); /* 配合窄螢幕限制側欄寬度 */
+  max-height: calc(100vh - 40px); /* 限制側欄不超出視窗 */
+  overflow-y: auto; /* 面板展開過高時捲動側欄 */
+  pointer-events: auto; /* 允許操作側欄內的控制項 */
+} /* 結束控制側欄設定 */
+
+#control-panels #player-panel,
+#control-panels #multiplayer-panel { /* 統一側欄子面板外觀並避免文字透出 */
+  position: relative; /* 讓面板參與側欄垂直排版 */
+  inset: auto; /* 清除絕對定位偏移 */
+  box-sizing: border-box; /* 將內距納入面板寬度 */
+  width: 100%; /* 讓面板填滿側欄 */
+  max-height: none; /* 由側欄或展開狀態控制高度 */
+  overflow: visible; /* 保留面板內容的正常排版 */
+  color: #f5fbff; /* 設定面板文字顏色 */
+  background: #08273b; /* 使用不透明底色避免其他遊戲文字透出 */
+  border: 1px solid rgba(208, 239, 248, 0.3); /* 加入柔和面板外框 */
+  border-radius: 14px; /* 圓潤面板邊角 */
+  box-shadow: 0 12px 32px rgba(6, 28, 42, 0.28); /* 加入面板立體陰影 */
+  font-size: 16px; /* 放大面板文字以提升閱讀清晰度 */
+} /* 結束側欄子面板設定 */
+
+#control-panels #player-panel summary,
+#control-panels #multiplayer-panel summary { /* 設定可展開的面板標題 */
+  padding: 14px 15px; /* 加高標題點擊區域以便操作 */
+  cursor: pointer; /* 提示標題可以點擊展開 */
+  font-weight: 700; /* 強調面板標題 */
+  list-style-position: inside; /* 將展開圖示放在標題內側 */
+} /* 結束面板標題樣式 */
+
+#control-panels #player-panel[open] { /* 限制角色設定展開高度 */
+  max-height: min(60vh, calc(100vh - 40px)); /* 保留主要遊戲畫面空間 */
+  overflow-y: auto; /* 角色選項過多時捲動面板本身 */
+} /* 結束角色面板展開設定 */
+
+#control-panels #multiplayer-panel[open] { /* 限制多人面板展開高度 */
+  max-height: min(42vh, calc(100vh - 40px)); /* 避免排行榜遮住整個遊戲畫面 */
+  overflow-y: auto; /* 排行榜或表單較高時捲動面板本身 */
+} /* 結束多人面板展開設定 */
+
+#player-form { /* 設定玩家外觀表單排版 */
+  display: grid; /* 使用網格排列表單欄位 */
+  grid-template-columns: 1fr auto; /* 左側顯示欄位名稱並讓控制項靠右 */
+  align-items: center; /* 垂直置中對齊表單欄位 */
+  gap: 11px 12px; /* 增加放大字級後的表單欄位間距 */
+  padding: 4px 15px 15px; /* 設定表單內距 */
+} /* 結束玩家表單排版 */
+
+#player-form input[type="text"],
+#player-form select { /* 設定文字與選單控制項 */
+  box-sizing: border-box; /* 將內距納入控制項尺寸 */
+  width: 162px; /* 加寬文字欄位與選單以容納較大字級 */
+  min-height: 38px; /* 加高控制項以方便操作 */
+  padding: 6px 9px; /* 增加控制項內距 */
+  color: #17364b; /* 設定控制項文字顏色 */
+  background: #f4fbff; /* 設定控制項背景顏色 */
+  border: 1px solid #b5d5e0; /* 設定控制項外框顏色 */
+  border-radius: 7px; /* 圓潤控制項邊角 */
+  font: inherit; /* 沿用面板字型 */
+} /* 結束文字與選單控制項樣式 */
+
+.player-fixed-style { /* 標示主角固定配戴的遮陽帽 */
+  color: #9deafa; /* 使用明亮青藍色凸顯固定配件 */
+  text-align: right; /* 將配件名稱對齊表單右側 */
+  font-size: 14px; /* 放大固定配件說明文字 */
+} /* 結束固定配件說明樣式 */
+
+#player-form input[type="color"] { /* 設定顏色選擇控制項 */
+  width: 52px; /* 加寬色票方便查看顏色 */
+  height: 38px; /* 加高色票以配合放大控制項 */
+  padding: 2px; /* 保留色票外框間距 */
+  border: 1px solid #b5d5e0; /* 設定色票外框顏色 */
+  border-radius: 7px; /* 圓潤色票邊角 */
+  cursor: pointer; /* 提示色票可以選取 */
+} /* 結束顏色選擇控制項樣式 */
+
+#player-form .player-check { /* 設定背包與寵物核取欄位 */
+  grid-column: 1 / -1; /* 讓核取欄位橫跨整個表單 */
+  display: flex; /* 將勾選框與說明排列在同一列 */
+  align-items: center; /* 垂直置中核取欄位內容 */
+  gap: 10px; /* 增加勾選框與放大文字的間距 */
+  cursor: pointer; /* 提示整列可以勾選 */
+} /* 結束核取欄位樣式 */
+
+#player-form .player-check input { /* 設定核取框顏色 */
+  accent-color: #31c5e0; /* 使用明亮青藍色核取標記 */
+} /* 結束核取框樣式 */
+
+#player-form button { /* 設定套用設定按鈕 */
+  grid-column: 1 / -1; /* 讓按鈕橫跨整個表單 */
+  min-height: 44px; /* 加高按鈕以配合放大字級並方便操作 */
+  color: #062c40; /* 設定按鈕文字顏色 */
+  background: #58d1df; /* 設定明亮青藍色按鈕背景 */
+  border: 0; /* 移除按鈕預設外框 */
+  border-radius: 8px; /* 圓潤按鈕邊角 */
+  font: inherit; /* 沿用面板字型 */
+  font-weight: 700; /* 強調按鈕文字 */
+  cursor: pointer; /* 提示按鈕可以點擊 */
+} /* 結束套用設定按鈕樣式 */
+
+#player-form button:hover { /* 設定滑鼠移到按鈕時的效果 */
+  background: #83e5ed; /* 提亮按鈕背景以回應操作 */
+} /* 結束按鈕懸停樣式 */
+
+#player-status { /* 設定玩家操作狀態文字 */
+  grid-column: 1 / -1; /* 讓狀態文字橫跨整個表單 */
+  margin: 0; /* 移除狀態文字預設外距 */
+  color: #c8e5ee; /* 設定柔和的狀態提示顏色 */
+  font-size: 14px; /* 放大狀態提示文字 */
+  line-height: 1.55; /* 增加放大文字的行距 */
+} /* 結束玩家狀態文字樣式 */
+
+#control-panels :focus-visible { /* 標示鍵盤目前聚焦的控制項 */
+  outline: 2px solid #ffe077; /* 使用明亮外框表示焦點 */
+  outline-offset: 2px; /* 將焦點外框與控制項稍微分開 */
+} /* 結束鍵盤焦點樣式 */
+
+#multiplayer-panel > p,
+#multiplayer-panel h2 { /* 設定連線狀態與排行榜標題 */
+  margin: 8px 15px; /* 保留面板內容間距 */
+  font-size: 14px; /* 設定面板內文大小 */
+  line-height: 1.5; /* 增加文字行距 */
+} /* 結束多人面板內文樣式 */
+
+#leaderboard { /* 設定排行榜列表 */
+  max-height: 150px; /* 限制排行榜高度 */
+  margin: 8px 15px 14px; /* 設定排行榜外距 */
+  padding-left: 34px; /* 保留清楚的名次縮排 */
+  overflow-y: auto; /* 玩家較多時允許捲動 */
+  font-size: 14px; /* 設定排行榜文字大小 */
+} /* 結束排行榜樣式 */
+
+#multiplayer-chat-log { /* 設定全班聊天室訊息清單 */
+  max-height: 120px; /* 限制聊天室高度以保留遊戲畫面空間 */
+  margin: 8px 15px; /* 保留聊天室與面板邊緣的間距 */
+  padding: 0; /* 移除清單預設縮排 */
+  overflow-y: auto; /* 訊息較多時允許清單捲動 */
+  list-style: none; /* 移除訊息項目的數字標記 */
+  font-size: 13px; /* 讓多筆聊天室訊息保持易讀 */
+} /* 結束聊天室清單樣式 */
+
+#multiplayer-chat-log li { /* 設定單筆聊天室訊息 */
+  padding: 3px 0; /* 分隔聊天室中的相鄰訊息 */
+  overflow-wrap: anywhere; /* 長訊息自動換行避免撐寬面板 */
+} /* 結束聊天室訊息樣式 */
+
+#multiplayer-chat-form { /* 設定多人聊天室輸入表單 */
+  display: grid; /* 垂直排列欄位標題與輸入列 */
+  gap: 5px; /* 保留標題與輸入欄位間距 */
+  padding: 4px 15px 10px; /* 設定表單內距 */
+} /* 結束聊天室表單排版 */
+
+.chat-compose { /* 將聊天室輸入欄與送出按鈕排列在同一列 */
+  display: grid; /* 使用網格排列輸入欄與按鈕 */
+  grid-template-columns: minmax(0, 1fr) auto; /* 讓輸入欄伸展並保留按鈕寬度 */
+  gap: 8px; /* 分隔輸入欄與送出按鈕 */
+} /* 結束聊天室輸入列排版 */
+
+#multiplayer-chat-form input,
+#multiplayer-chat-form button { /* 設定聊天室輸入欄與送出按鈕 */
+  box-sizing: border-box; /* 將內距納入控制項尺寸 */
+  min-height: 38px; /* 提供容易操作的高度 */
+  padding: 7px 9px; /* 增加控制項內距 */
+  border: 1px solid #b5d5e0; /* 設定控制項外框 */
+  border-radius: 7px; /* 圓潤控制項邊角 */
+  font: inherit; /* 沿用面板字型 */
+} /* 結束聊天室控制項樣式 */
+
+#multiplayer-chat-form input { /* 設定聊天室輸入欄 */
+  width: 100%; /* 讓輸入欄填滿可用寬度 */
+  color: #17364b; /* 設定聊天文字顏色 */
+  background: #f4fbff; /* 設定輸入欄背景 */
+} /* 結束聊天室輸入欄樣式 */
+
+#multiplayer-chat-form button { /* 設定聊天室送出按鈕 */
+  color: #062c40; /* 設定按鈕文字顏色 */
+  background: #58d1df; /* 設定按鈕背景顏色 */
+  border: 0; /* 移除按鈕預設外框 */
+  font-weight: 700; /* 強調按鈕文字 */
+  cursor: pointer; /* 提示按鈕可以點擊 */
+} /* 結束聊天室送出按鈕樣式 */
+
+#teacher-reset-note { /* 說明共用伺服器的重設權限 */
+  color: #c8e5ee; /* 使用柔和文字顏色呈現重設說明 */
+  font-size: 12px; /* 降低非主要說明的字級 */
+} /* 結束老師重設說明樣式 */
+
+#multiplayer-overlay { /* 展開多人面板時遮住場景上的文字 */
+  position: fixed; /* 將遮罩固定於視窗 */
+  inset: 0; /* 覆蓋整個瀏覽器畫面 */
+  z-index: 21; /* 放在遊戲畫面上方且控制面板下方 */
+  background: #051927; /* 使用不透明底色完全隱藏背景文字 */
+  pointer-events: auto; /* 阻止遮罩後方的遊戲控制被點擊 */
+} /* 結束多人面板背景遮罩 */
+
+#multiplayer-overlay[hidden] { /* 面板收合時隱藏背景遮罩 */
+  display: none; /* 不遮擋一般遊戲畫面 */
+} /* 結束多人面板背景遮罩 */
+
+body.multiplayer-dialog-open #control-panels { /* 將展開的多人面板置中顯示 */
+  position: fixed; /* 以視窗為定位基準 */
+  top: 50%; /* 將面板中心移至視窗垂直中央 */
+  right: auto; /* 清除側欄右側位置 */
+  bottom: auto; /* 清除側欄底部位置 */
+  left: 50%; /* 將面板中心移至視窗水平中央 */
+  width: min(420px, calc(100vw - 32px)); /* 讓面板符合窄螢幕寬度 */
+  max-height: calc(100vh - 32px); /* 保留面板上下安全距離 */
+  overflow: visible; /* 由多人面板本身管理捲動 */
+  transform: translate(-50%, -50%); /* 以面板中心點定位 */
+} /* 結束多人面板置中顯示 */
+
+body.multiplayer-dialog-open #player-panel { /* 顯示排行榜時暫時隱藏角色面板 */
+  display: none; /* 保持對話框內只有一個面板 */
+} /* 結束角色面板隱藏 */
+
+body.multiplayer-dialog-open #control-panels #multiplayer-panel[open] { /* 展開時讓排行榜使用完整可用高度 */
+  max-height: calc(100vh - 32px); /* 讓內容在小螢幕可捲動而不被裁切 */
+  overflow-y: auto; /* 長排行榜與老師表單在面板內捲動 */
+  background: #08273b; /* 確保面板完全遮住底下文字 */
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.6); /* 強化對話框層次 */
+} /* 結束置中排行榜面板設定 */
